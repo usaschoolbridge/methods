@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Email Method Tracker — Atom</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f1;
+    --surface: #ffffff;
+    --surface2: #f0ede8;
+    --border: #e0dbd3;
+    --border2: #ccc8c0;
+    --text: #1a1917;
+    --text2: #5c5a56;
+    --text3: #9c9890;
+    --green: #2d6a1f;
+    --green-bg: #e8f5e3;
+    --green-mid: #4a9e34;
+    --red: #8b2222;
+    --red-bg: #fceaea;
+    --red-mid: #c0392b;
+    --amber: #7a4a00;
+    --amber-bg: #fef3dc;
+    --amber-mid: #d4860a;
+    --blue: #1a3d6e;
+    --blue-bg: #e6eef8;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* TOP NAV */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: #1a1917;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px;
+  }
+  .logo-text { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.2px; }
+  .logo-sub { font-size: 12px; color: var(--text3); margin-left: 4px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .btn-sm {
+    font-size: 12px; padding: 6px 14px; border-radius: 20px;
+    border: 1px solid var(--border2); background: var(--surface);
+    color: var(--text2); cursor: pointer; font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn-sm:hover { background: var(--surface2); border-color: var(--border2); }
+  .btn-sm.primary { background: #1a1917; color: white; border-color: #1a1917; }
+  .btn-sm.primary:hover { background: #333; }
+
+  /* MAIN */
+  .main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+
+  /* HEADER */
+  .page-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 24px; gap: 16px; flex-wrap: wrap;
+  }
+  .page-title { font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .page-sub { font-size: 13px; color: var(--text3); margin-top: 3px; }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat-val { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; }
+  .stat-lbl { font-size: 11px; color: var(--text3); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-box.green .stat-val { color: var(--green-mid); }
+  .stat-box.red .stat-val { color: var(--red-mid); }
+  .stat-box.amber .stat-val { color: var(--amber-mid); }
+
+  /* PROGRESS BAR */
+  .progress-wrap { margin-bottom: 24px; }
+  .progress-label { font-size: 12px; color: var(--text3); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #2d6a1f, #4a9e34); transition: width 0.4s ease; }
+
+  /* GRID */
+  .methods-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 14px;
+  }
+
+  /* METHOD CARD */
+  .method-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+  .method-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+  .method-card.has-data { border-color: var(--border2); }
+  .method-card.result-inbox { border-left: 3px solid var(--green-mid); }
+  .method-card.result-spam { border-left: 3px solid var(--red-mid); }
+  .method-card.result-mixed { border-left: 3px solid var(--amber-mid); }
+
+  .card-head {
+    padding: 12px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    gap: 8px;
+  }
+  .card-head-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .num-badge {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+    background: var(--border); color: var(--text2);
+  }
+  .num-badge.inbox { background: var(--green-bg); color: var(--green); }
+  .num-badge.spam { background: var(--red-bg); color: var(--red); }
+  .num-badge.mixed { background: var(--amber-bg); color: var(--amber); }
+  .num-badge.data { background: #e8e4de; color: var(--text); }
+
+  .card-name {
+    font-size: 14px; font-weight: 600; color: var(--text);
+    background: transparent; border: none; outline: none;
+    cursor: pointer; width: 100%; max-width: 180px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-name:focus { background: white; border: 1px solid var(--border2); border-radius: 4px; padding: 2px 6px; cursor: text; }
+  
+  .card-head-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .chip {
+    font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 600;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .chip.works { background: var(--green-bg); color: var(--green); }
+  .chip.fails { background: var(--red-bg); color: var(--red); }
+  .chip.empty { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+  .chevron { font-size: 12px; color: var(--text3); transition: transform 0.2s; }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* CARD BODY */
+  .card-body { display: none; padding: 14px; flex-direction: column; gap: 12px; }
+  .card-body.open { display: flex; }
+
+  .section-head {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--text3);
+    display: flex; align-items: center; gap: 5px; margin-bottom: 6px;
+  }
+  .section-head.green { color: var(--green); }
+  .section-head.red { color: var(--red); }
+
+  .result-row { display: flex; gap: 6px; }
+  .result-btn {
+    font-size: 12px; padding: 5px 12px; border-radius: 20px;
+    border: 1px solid var(--border); cursor: pointer;
+    background: var(--surface); color: var(--text2); font-weight: 500;
+    display: flex; align-items: center; gap: 5px;
+    transition: all 0.15s;
+  }
+  .result-btn:hover { border-color: var(--border2); background: var(--surface2); }
+  .result-btn.active-inbox { background: var(--green-bg); color: var(--green); border-color: var(--green-mid); }
+  .result-btn.active-spam { background: var(--red-bg); color: var(--red); border-color: var(--red-mid); }
+  .result-btn.active-mixed { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-mid); }
+
+  .entries { display: flex; flex-direction: column; gap: 5px; min-height: 10px; }
+  .entry {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 10px; border-radius: var(--radius-sm);
+    font-size: 13px; line-height: 1.4;
+  }
+  .entry.works { background: var(--green-bg); color: var(--green); }
+  .entry.fails { background: var(--red-bg); color: var(--red); }
+  .entry-icon { font-size: 13px; margin-top: 1px; flex-shrink: 0; }
+  .entry-txt { flex: 1; color: var(--text); }
+  .entry-del {
+    font-size: 12px; cursor: pointer; opacity: 0;
+    color: var(--text3); flex-shrink: 0; margin-top: 1px;
+    transition: opacity 0.15s;
+  }
+  .entry:hover .entry-del { opacity: 1; }
+  .no-entries { font-size: 12px; color: var(--text3); font-style: italic; }
+
+  .add-row { display: flex; gap: 6px; margin-top: 4px; }
+  .add-inp {
+    flex: 1; font-size: 13px; padding: 7px 10px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); outline: none;
+    font-family: inherit;
+  }
+  .add-inp:focus { border-color: var(--border2); }
+  .add-btn-works {
+    font-size: 12px; padding: 7px 12px; border-radius: var(--radius-sm);
+    border: none; cursor: pointer; font-weight: 600;
+    background: var(--green-bg); color: var(--green);
+    white-space: nowrap; display: flex; align-items: center; gap: 4px;
+    font-family: inherit;
+  }
+  .add-btn-works:hover { background: #d2eec8; }
+  .add-btn-fails {
+    font-size: 12px; padding: 7px 12px; border-radius: var(--radius-sm);
+    border: none; cursor: pointer; font-weight: 600;
+    background: var(--red-bg); color: var(--red);
+    white-space: nowrap; display: flex; align-items: center; gap: 4px;
+    font-family: inherit;
+  }
+  .add-btn-fails:hover { background: #f5d0d0; }
+
+  .divider { border: none; border-top: 1px solid var(--border); }
+
+  .notes-area {
+    width: 100%; min-height: 56px; font-size: 13px;
+    padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); resize: vertical;
+    background: var(--surface); color: var(--text);
+    font-family: inherit; line-height: 1.5; outline: none;
+  }
+  .notes-area:focus { border-color: var(--border2); }
+
+  /* EXPORT MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 14px;
+    padding: 28px; width: 90%; max-width: 480px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: var(--text3); margin-bottom: 20px; }
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .modal-btn {
+    flex: 1; min-width: 120px; padding: 10px 16px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); cursor: pointer; font-size: 13px;
+    font-weight: 600; background: var(--surface); color: var(--text);
+    font-family: inherit; display: flex; align-items: center;
+    justify-content: center; gap: 7px; transition: background 0.15s;
+  }
+  .modal-btn:hover { background: var(--surface2); }
+  .modal-btn.dark { background: #1a1917; color: white; border-color: #1a1917; }
+  .modal-btn.dark:hover { background: #333; }
+  .modal-close { float: right; font-size: 18px; cursor: pointer; color: var(--text3); background: none; border: none; font-family: inherit; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: #1a1917; color: white; font-size: 13px; font-weight: 500;
+    padding: 10px 20px; border-radius: 24px; z-index: 300;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 600px) {
+    .topbar { padding: 0 16px; }
+    .main { padding: 20px 14px 60px; }
+    .methods-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-icon"><i class="fa-solid fa-envelope-open-text"></i></div>
+    <span class="logo-text">Email Method Tracker</span>
+    <span class="logo-sub">Atom Software</span>
+  </div>
+  <div class="topbar-right">
+    <button class="btn-sm" onclick="clearAll()"><i class="fa-solid fa-rotate-left"></i> Reset all</button>
+    <button class="btn-sm" onclick="exportJSON()"><i class="fa-solid fa-file-export"></i> Export JSON</button>
+    <button class="btn-sm primary" onclick="printPage()"><i class="fa-solid fa-print"></i> Print / PDF</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Email Deliverability — Method Log</div>
+      <div class="page-sub">Log what hits inbox vs spam for each Atom sending method. Data saves in browser storage.</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row" id="statsRow"></div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Methods tested</span>
+      <span id="progressLabel">0 / 8</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- GRID -->
+  <div class="methods-grid" id="grid"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'atom_email_tracker_v2';
+
+const DEFAULT_METHODS = [
+  { name: 'Method 1 — SMTP Default' },
+  { name: 'Method 2 — API Mode' },
+  { name: 'Method 3 — Port 465 SSL' },
+  { name: 'Method 4 — Port 587 TLS' },
+  { name: 'Method 5 — Warm IP Rotation' },
+  { name: 'Method 6 — Plain Text Only' },
+  { name: 'Method 7 — HTML + Images' },
+  { name: 'Method 8 — Custom Headers' },
+];
+
+function defaultState() {
+  return {
+    methods: DEFAULT_METHODS.map((m, i) => ({
+      id: i,
+      name: m.name,
+      result: 'untested',
+      works: [],
+      fails: [],
+      notes: '',
+      open: false,
+    }))
+  };
+}
+
+let state;
+try {
+  state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState();
+  if (!state.methods || state.methods.length !== 8) state = defaultState();
+} catch(e) {
+  state = defaultState();
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function renderStats() {
+  const inbox = state.methods.filter(m => m.result === 'inbox').length;
+  const spam = state.methods.filter(m => m.result === 'spam').length;
+  const mixed = state.methods.filter(m => m.result === 'mixed').length;
+  const tested = state.methods.filter(m => m.result !== 'untested').length;
+  const totalW = state.methods.reduce((a,m) => a + m.works.length, 0);
+  const totalF = state.methods.reduce((a,m) => a + m.fails.length, 0);
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-box"><div class="stat-val">${tested}/8</div><div class="stat-lbl">Tested</div></div>
+    <div class="stat-box green"><div class="stat-val">${inbox}</div><div class="stat-lbl">Inbox ✓</div></div>
+    <div class="stat-box red"><div class="stat-val">${spam}</div><div class="stat-lbl">Spam ✗</div></div>
+    <div class="stat-box amber"><div class="stat-val">${mixed}</div><div class="stat-lbl">Mixed</div></div>
+    <div class="stat-box"><div class="stat-val">${totalW}</div><div class="stat-lbl">Working configs</div></div>
+    <div class="stat-box"><div class="stat-val">${totalF}</div><div class="stat-lbl">Failed configs</div></div>
+  `;
+
+  const pct = Math.round((tested / 8) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = tested + ' / 8';
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  state.methods.forEach((m, mi) => {
+    const numCls = m.result === 'inbox' ? 'inbox' : m.result === 'spam' ? 'spam' : m.result === 'mixed' ? 'mixed' : (m.works.length || m.fails.length) ? 'data' : '';
+    const cardCls = `method-card${(m.works.length||m.fails.length) ? ' has-data' : ''}${m.result !== 'untested' ? ' result-' + m.result : ''}`;
+
+    const worksHTML = m.works.length
+      ? m.works.map((w, wi) => `<div class="entry works"><i class="fa-solid fa-check entry-icon"></i><span class="entry-txt">${escHTML(w)}</span><i class="fa-solid fa-trash entry-del" onclick="delEntry(${mi},'works',${wi})"></i></div>`).join('')
+      : '<div class="no-entries">No working settings logged yet</div>';
+
+    const failsHTML = m.fails.length
+      ? m.fails.map((f, fi) => `<div class="entry fails"><i class="fa-solid fa-xmark entry-icon"></i><span class="entry-txt">${escHTML(f)}</span><i class="fa-solid fa-trash entry-del" onclick="delEntry(${mi},'fails',${fi})"></i></div>`).join('')
+      : '<div class="no-entries">No failed settings logged yet</div>';
+
+    const chipHTML = (m.works.length || m.fails.length)
+      ? `${m.works.length ? `<span class="chip works"><i class="fa-solid fa-check"></i>${m.works.length}</span>` : ''}${m.fails.length ? `<span class="chip fails"><i class="fa-solid fa-xmark"></i>${m.fails.length}</span>` : ''}`
+      : `<span class="chip empty">Untested</span>`;
+
+    const div = document.createElement('div');
+    div.className = cardCls;
+    div.id = 'card-' + mi;
+    div.innerHTML = `
+<div class="card-head" onclick="toggleCard(${mi})">
+  <div class="card-head-left">
+    <div class="num-badge ${numCls}">${mi + 1}</div>
+    <input class="card-name" value="${escHTML(m.name)}" onclick="event.stopPropagation()" onchange="renameMethod(${mi}, this.value)" placeholder="Method name..." />
+  </div>
+  <div class="card-head-right">
+    ${chipHTML}
+    <i class="fa-solid fa-chevron-down chevron ${m.open ? 'open' : ''}"></i>
+  </div>
+</div>
+<div class="card-body ${m.open ? 'open' : ''}">
+  <!-- Result -->
+  <div>
+    <div class="section-head"><i class="fa-solid fa-inbox"></i> Overall result</div>
+    <div class="result-row">
+      <button class="result-btn ${m.result==='inbox'?'active-inbox':''}" onclick="setResult(${mi},'inbox')"><i class="fa-solid fa-circle-check"></i> Inbox</button>
+      <button class="result-btn ${m.result==='spam'?'active-spam':''}" onclick="setResult(${mi},'spam')"><i class="fa-solid fa-triangle-exclamation"></i> Spam</button>
+      <button class="result-btn ${m.result==='mixed'?'active-mixed':''}" onclick="setResult(${mi},'mixed')"><i class="fa-solid fa-shuffle"></i> Mixed</button>
+    </div>
+  </div>
+  <hr class="divider">
+  <!-- Works -->
+  <div>
+    <div class="section-head green"><i class="fa-solid fa-circle-check"></i> What works — hits inbox</div>
+    <div class="entries" id="works-${mi}">${worksHTML}</div>
+    <div class="add-row">
+      <input class="add-inp" id="wi-${mi}" placeholder="e.g. SPF aligned, port 587, warmup IP..." onkeydown="if(event.key==='Enter') addEntry(${mi},'works')" />
+      <button class="add-btn-works" onclick="addEntry(${mi},'works')"><i class="fa-solid fa-plus"></i> Works</button>
+    </div>
+  </div>
+  <hr class="divider">
+  <!-- Fails -->
+  <div>
+    <div class="section-head red"><i class="fa-solid fa-circle-xmark"></i> What fails — goes to spam</div>
+    <div class="entries" id="fails-${mi}">${failsHTML}</div>
+    <div class="add-row">
+      <input class="add-inp" id="fi-${mi}" placeholder="e.g. open tracking ON, image-heavy HTML..." onkeydown="if(event.key==='Enter') addEntry(${mi},'fails')" />
+      <button class="add-btn-fails" onclick="addEntry(${mi},'fails')"><i class="fa-solid fa-plus"></i> Fails</button>
+    </div>
+  </div>
+  <hr class="divider">
+  <!-- Notes -->
+  <div>
+    <div class="section-head"><i class="fa-solid fa-note-sticky"></i> Notes & observations</div>
+    <textarea class="notes-area" placeholder="IP warmup status, sending volume, domain age, timing observations..." onchange="saveNote(${mi}, this.value)">${escHTML(m.notes)}</textarea>
+  </div>
+</div>`;
+    grid.appendChild(div);
+  });
+}
+
+function render() { renderStats(); renderGrid(); }
+
+function escHTML(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleCard(mi) {
+  state.methods[mi].open = !state.methods[mi].open;
+  save(); render();
+}
+
+function renameMethod(mi, val) {
+  state.methods[mi].name = val.trim() || 'Method ' + (mi + 1);
+  save(); renderStats();
+}
+
+function setResult(mi, val) {
+  state.methods[mi].result = state.methods[mi].result === val ? 'untested' : val;
+  save(); render();
+}
+
+function addEntry(mi, type) {
+  const id = type === 'works' ? 'wi-' + mi : 'fi-' + mi;
+  const inp = document.getElementById(id);
+  const val = inp.value.trim();
+  if (!val) return;
+  state.methods[mi][type].push(val);
+  inp.value = '';
+  save(); render();
+  setTimeout(() => { const el = document.getElementById(id); if(el) el.focus(); }, 50);
+}
+
+function delEntry(mi, type, idx) {
+  state.methods[mi][type].splice(idx, 1);
+  save(); render();
+}
+
+function saveNote(mi, val) {
+  state.methods[mi].notes = val;
+  save();
+}
+
+function clearAll() {
+  if (!confirm('Reset ALL data? This cannot be undone.')) return;
+  state = defaultState();
+  save(); render();
+  toast('All data cleared.');
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'email-methods-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  toast('JSON exported!');
+}
+
+function printPage() {
+  window.print();
+}
+
+render();
+</script>
+</body>
+</html>
